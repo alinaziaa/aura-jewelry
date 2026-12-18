@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: aura-jewelry
+    runtime: python
+    plan: free
+    rootDir: aura_jewelry
+    buildCommand: pip install -r requirements.txt
+    startCommand: python database_seed.py && gunicorn app:app
+    healthCheckPath: /health
+    envVars:
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: FLASK_DEBUG
+        value: "false"
+      - key: STORE_EMAIL
+        sync: false
+      - key: STORE_PHONE
+        sync: false
+      - key: STORE_ADDRESS
+        sync: false

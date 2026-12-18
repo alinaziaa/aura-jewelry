@@ -52,7 +52,7 @@ The seed command safely updates the sample products without deleting existing on
 
 ## Deploy
 
-The included Render configuration uses an attached persistent disk for the SQLite file. Set `ADMIN_PASSWORD` and real store contact information in Render's environment settings. Persistent disks may require a paid Render plan. Seed products using the app's admin page after the first deployment, or run the seed script with the same database file available.
+The included Render configuration uses the free web-service plan and loads the sample catalog when the service starts. Its filesystem is temporary: customer accounts, wishlists, and orders may be lost after a restart or redeploy. Use persistent storage and configure `DATABASE_PATH` if this becomes a production store. Set `ADMIN_PASSWORD` and real store contact information in Render's environment settings.
 
 Never commit `.env` or share API keys. Before launch, replace sample contact details, verify prices and product imagery, and publish shipping, privacy, returns, and terms information.
 

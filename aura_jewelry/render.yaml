@@ -2,16 +2,11 @@ services:
   - type: web
     name: aura-jewelry
     runtime: python
+    plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app
+    startCommand: python database_seed.py && gunicorn app:app
     healthCheckPath: /health
-    disk:
-      name: aura-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
-      - key: DATABASE_PATH
-        value: /var/data/aura_jewelry.sqlite3
       - key: ADMIN_PASSWORD
         sync: false
       - key: SESSION_SECRET
