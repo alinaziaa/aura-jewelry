@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Shop {{ selected_category|title }} | AURA{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <p class="eyebrow">THE AURA COLLECTION</p>
+    <h1>{% if selected_category == 'all' %}Find your forever piece.{% else %}{{ selected_category|title }}{% endif %}</h1>
+    <p>Thoughtful designs made to be worn, loved, and lived in.</p>
+</section>
+<form class="shop-toolbar" action="{{ url_for('shop') }}" method="get">
+    <label>Collection
+        <select name="category">
+            <option value="all" {% if selected_category == 'all' %}selected{% endif %}>All collections</option>
+            {% for category in categories %}
+            <option value="{{ category }}" {% if category == selected_category %}selected{% endif %}>{{ category|title }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label class="shop-search">Search
+        <input type="search" name="q" value="{{ search }}" placeholder="Pearl, gold, everyday...">
+    </label>
+    <button class="primary-link" type="submit">Find pieces →</button>
+</form>
+<p class="result-count">{{ products|length }} piece{% if products|length != 1 %}s{% endif %} to discover</p>
+{% if products %}
+<div class="products-grid page-products">
+    {% for product in products %}
+    <article class="product-card">
+        <a class="product-img-box" href="{{ url_for('product_detail', product_id=product.id) }}">
+            <img loading="lazy" src="{{ url_for('static', filename='images/' ~ product.image) }}" alt="{{ product.name }}">
+        </a>
+        <div class="product-details">
+            <div><span class="product-category">{{ product.category|title }}</span>
+                <h3><a href="{{ url_for('product_detail', product_id=product.id) }}">{{ product.name }}</a></h3>
+                <p>{{ product.description }}</p>
+            </div>
+            <div><div class="product-price">Rs. {{ "{:,}".format(product.price) }}</div>
+                <div class="product-actions">
+                    <button class="add-to-cart-btn" type="button" data-add-cart data-id="{{ product.id }}" data-name="{{ product.name }}" data-price="{{ product.price }}">Add to bag</button>
+                    <button class="wishlist-button" type="button" data-wishlist="{{ product.id }}" aria-pressed="false">♡ Save</button>
+                </div>
+            </div>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<section class="empty-state"><span>✦</span><h2>No pieces found just yet.</h2><p>Try a different search or browse all of our collections.</p><a class="primary-link" href="{{ url_for('shop') }}">See all pieces →</a></section>
+{% endif %}
+{% endblock %}

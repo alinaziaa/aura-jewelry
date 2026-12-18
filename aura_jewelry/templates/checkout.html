@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Checkout | AURA{% endblock %}
+{% block content %}
+<section class="page-heading compact-heading">
+    <p class="eyebrow">JUST A FEW DETAILS</p>
+    <h1>Let’s get it to you.</h1>
+    <p>We’ll confirm your order and payment with you. Payment method: cash on delivery.</p>
+</section>
+<section class="checkout-page-layout">
+    <form class="checkout-page-form" id="checkoutForm">
+        <h2>Delivery details</h2>
+        <label for="checkoutName">Full name</label>
+        <input id="checkoutName" name="name" value="{{ user.name }}" minlength="2" maxlength="120" autocomplete="name" required>
+        <label for="checkoutPhone">Phone number</label>
+        <input id="checkoutPhone" name="phone" type="tel" autocomplete="tel" placeholder="+92 300 1234567" required>
+        <label for="checkoutAddress">Full delivery address</label>
+        <textarea id="checkoutAddress" name="address" rows="4" minlength="8" maxlength="500" autocomplete="street-address" placeholder="House, street, area, city" required></textarea>
+        <div class="payment-choice"><span>▣</span><div><strong>Cash on delivery</strong><small>Pay when your order arrives.</small></div><b>Selected</b></div>
+        <p id="checkoutMessage" class="form-alert" role="status" hidden></p>
+        <button class="primary-link checkout-submit" id="submitOrder" type="submit">Place my order <span>→</span></button>
+    </form>
+    <aside class="checkout-review">
+        <h2>Your pieces</h2>
+        <div id="checkoutItems"></div>
+        <div class="summary-line checkout-total"><span>Total</span><strong id="checkoutTotal">Rs. 0</strong></div>
+        <a href="{{ url_for('cart_page') }}" class="text-link">Edit your bag</a>
+    </aside>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+    (() => {
+        const form = document.getElementById('checkoutForm');
+        const message = document.getElementById('checkoutMessage');
+        const money = amount => `Rs. ${Number(amount).toLocaleString()}`;
+        const getCart = () => {
+            try {
+                const cart = JSON.parse(localStorage.getItem('aura-cart') || '[]');
+                return Array.isArray(cart) ? cart : [];
+            } catch {
+                return [];
+            }
+        };
+        async function loadSummary() {
+            try {
+                const response = await fetch('/api/products/all');
+                const products = await response.json();
+                if (!response.ok) throw new Error(products.error || 'Could not load your bag.');
+                const byId = new Map(products.map(product => [product.id, product]));
+                const rows = getCart().map(item => ({product: byId.get(item.id), quantity: Number(item.quantity) || 1})).filter(row => row.product);
+                if (!rows.length) {
+                    document.getElementById('checkoutItems').textContent = 'Your bag is empty.';
+                    document.getElementById('submitOrder').disabled = true;
+                    return;
+                }
+                let total = 0;
+                const list = document.createElement('ul');
+                list.className = 'checkout-line-items';
+                rows.forEach(({product, quantity}) => {
+                    total += product.price * quantity;
+                    const line = document.createElement('li');
+                    const title = document.createElement('span');
+                    title.textContent = `${product.name} × ${quantity}`;
+                    const price = document.createElement('strong');
+                    price.textContent = money(product.price * quantity);
+                    line.append(title, price);
+                    list.appendChild(line);
+                });
+                document.getElementById('checkoutItems').replaceChildren(list);
+                document.getElementById('checkoutTotal').textContent = money(total);
+            } catch (error) {
+                message.textContent = error.message;
+                message.hidden = false;
+                document.getElementById('submitOrder').disabled = true;
+            }
+        }
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const button = document.getElementById('submitOrder');
+            button.disabled = true;
+            message.hidden = true;
+            try {
+                const response = await fetch('/api/orders', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+                    },
+                    body: JSON.stringify({
+                        name: form.elements.name.value.trim(),
+                        phone: form.elements.phone.value.trim(),
+                        address: form.elements.address.value.trim(),
+                        items: getCart().map(item => ({id: item.id, quantity: item.quantity}))
+                    })
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'Your order could not be placed.');
+                localStorage.removeItem('aura-cart');
+                window.location.assign(`/orders?placed=${encodeURIComponent(result.order_id)}`);
+            } catch (error) {
+                message.textContent = error.message;
+                message.hidden = false;
+                button.disabled = false;
+            }
+        });
+        loadSummary();
+    })();
+</script>
+{% endblock %}

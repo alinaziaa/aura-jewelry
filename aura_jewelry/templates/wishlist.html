@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Your wishlist | AURA{% endblock %}
+{% block content %}
+<section class="page-heading compact-heading">
+    <p class="eyebrow">YOUR LITTLE BLACK BOOK</p>
+    <h1>Pieces you love.</h1>
+    <p>Your saved favourites, all in one place.</p>
+</section>
+{% if products %}
+<div class="products-grid page-products">
+    {% for product in products %}
+    <article class="product-card">
+        <a class="product-img-box" href="{{ url_for('product_detail', product_id=product.id) }}"><img loading="lazy" src="{{ url_for('static', filename='images/' ~ product.image) }}" alt="{{ product.name }}"></a>
+        <div class="product-details">
+            <div><span class="product-category">{{ product.category|title }}</span><h3><a href="{{ url_for('product_detail', product_id=product.id) }}">{{ product.name }}</a></h3><p>{{ product.description }}</p></div>
+            <div><div class="product-price">Rs. {{ "{:,}".format(product.price) }}</div>
+                <div class="product-actions"><button class="add-to-cart-btn" type="button" data-add-cart data-id="{{ product.id }}" data-name="{{ product.name }}" data-price="{{ product.price }}">Add to bag</button><button class="wishlist-button" type="button" data-wishlist="{{ product.id }}" aria-pressed="true">♥ Saved</button></div>
+            </div>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<section class="empty-state"><span>♡</span><h2>Your wishlist is waiting for a favourite.</h2><p>Save a piece while browsing and it’ll be right here.</p><a class="primary-link" href="{{ url_for('shop') }}">Explore the collection →</a></section>
+{% endif %}
+{% endblock %}

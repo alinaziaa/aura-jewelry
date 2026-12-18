@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Our story | AURA{% endblock %}
+{% block content %}
+<section class="editorial-hero about-hero">
+    <p class="eyebrow">THE AURA STORY</p>
+    <h1>Made for the feeling<br>you want to keep.</h1>
+    <p>Jewellery is personal. It marks a moment, says something without words, and becomes part of your everyday story.</p>
+</section>
+<section class="story-section">
+    <div><p class="eyebrow">A LITTLE MORE YOU</p><h2>Not just for special occasions.</h2></div>
+    <p>AURA brings together considered designs for real life: the quiet confidence of a daily favourite, the joy of a thoughtful gift, and the sparkle of a celebration. Explore by collection or follow your mood to find a piece that feels right for you.</p>
+</section>
+<section class="story-callout"><span>✦</span><h2>Your style, your story.</h2><a class="primary-link" href="{{ url_for('mood_page') }}">Find your mood edit →</a></section>
+{% endblock %}

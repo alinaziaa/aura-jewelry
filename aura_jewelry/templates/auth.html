@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% if mode == 'login' %}Sign in{% else %}Create account{% endif %} | AURA</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/style.css') }}">
+</head>
+<body class="auth-page">
+<main class="auth-layout">
+    <section class="auth-story">
+        <a class="auth-logo" href="{{ url_for('home') }}">AURA<span>.</span></a>
+        <div>
+            <p class="eyebrow">FINE JEWELLERY, FEELING FIRST</p>
+            <h1>Find the piece<br>that feels like you.</h1>
+            <p>Discover thoughtful designs, personal recommendations, and a little everyday sparkle.</p>
+        </div>
+        <p class="auth-caption">A little something, entirely you.</p>
+    </section>
+    <section class="auth-card">
+        <a class="auth-wordmark" href="{{ url_for('home') }}">AURA.</a>
+        <p class="eyebrow">{% if mode == 'login' %}WELCOME BACK{% else %}YOUR AURA BEGINS HERE{% endif %}</p>
+        <h2>{% if mode == 'login' %}Sign in to your account{% else %}Create your account{% endif %}</h2>
+        <p class="auth-intro">{% if mode == 'login' %}Your saved pieces and orders are waiting for you.{% else %}Join us to save favourites and find pieces for your mood.{% endif %}</p>
+        {% if error %}<p class="form-alert" role="alert">{{ error }}</p>{% endif %}
+        <form method="post" action="{{ url_for('login_submit') if mode == 'login' else url_for('register_submit') }}" class="auth-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="next" value="{{ next_url }}">
+            {% if mode == 'register' %}
+            <label for="name">Your name</label>
+            <input id="name" name="name" type="text" autocomplete="name" minlength="2" maxlength="100" placeholder="How should we call you?" required>
+            {% endif %}
+            <label for="email">Email address</label>
+            <input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="{{ 'current-password' if mode == 'login' else 'new-password' }}" minlength="{{ 8 if mode == 'register' else 1 }}" maxlength="128" placeholder="{% if mode == 'register' %}At least 8 characters{% else %}Your password{% endif %}" required>
+            <button type="submit" class="auth-submit">{% if mode == 'login' %}Sign in{% else %}Create account{% endif %}<span aria-hidden="true">→</span></button>
+        </form>
+        <p class="auth-switch">
+            {% if mode == 'login' %}New to AURA? <a href="{{ url_for('register') }}">Create an account</a>
+            {% else %}Already have an account? <a href="{{ url_for('login') }}">Sign in</a>{% endif %}
+        </p>
+        <a class="auth-guest" href="{{ url_for('home') }}">AURA fine jewellery</a>
+    </section>
+</main>
+</body>
+</html>

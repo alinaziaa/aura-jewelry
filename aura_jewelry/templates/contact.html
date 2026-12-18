@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Contact AURA{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <p class="eyebrow">WE’RE HERE FOR YOU</p>
+    <h1>Let’s talk.</h1>
+    <p>Need help with a piece or an order? Reach out and our team will be happy to help.</p>
+</section>
+<section class="contact-page-grid">
+    <article class="contact-page-card"><span>01 / EMAIL</span><h2>Write to us</h2><a href="mailto:{{ store_email }}">{{ store_email }}</a><p>For product questions, orders, and everything in between.</p></article>
+    <article class="contact-page-card"><span>02 / WHATSAPP</span><h2>Chat with us</h2><a href="https://wa.me/{{ store_phone|replace(' ', '')|replace('+', '') }}">{{ store_phone }}</a><p>Message our customer care team for help with your order.</p></article>
+    <article class="contact-page-card"><span>03 / VISIT</span><h2>Find us</h2><p>{{ store_address }}</p><small>Store visits by appointment.</small></article>
+</section>
+<p class="contact-footnote">For your privacy, please do not send passwords or payment card details by email or chat.</p>
+{% endblock %}

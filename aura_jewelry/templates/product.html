@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} | AURA{% endblock %}
+{% block content %}
+<nav class="breadcrumbs"><a href="{{ url_for('shop') }}">Shop</a><span>/</span><a href="{{ url_for('shop', category=product.category) }}">{{ product.category|title }}</a><span>/</span><span>{{ product.name }}</span></nav>
+<section class="product-detail-layout">
+    <div class="product-detail-image"><img src="{{ url_for('static', filename='images/' ~ product.image) }}" alt="{{ product.name }}"></div>
+    <div class="product-detail-copy">
+        <p class="eyebrow">{{ product.category|title }} · AURA COLLECTION</p>
+        <h1>{{ product.name }}</h1>
+        <p class="detail-price">Rs. {{ "{:,}".format(product.price) }}</p>
+        <p class="detail-description">{{ product.description }}</p>
+        <p class="detail-note">A thoughtful finishing touch, selected just for you.</p>
+        <button class="primary-link detail-add" type="button" data-add-cart data-id="{{ product.id }}" data-name="{{ product.name }}" data-price="{{ product.price }}">Add to bag <span>→</span></button>
+        <button class="wishlist-button detail-wishlist" type="button" data-wishlist="{{ product.id }}" aria-pressed="false">♡ Save to wishlist</button>
+        <div class="product-promises"><span>✦ Cash on delivery</span><span>✦ Carefully packed</span><span>✦ Customer care available</span></div>
+    </div>
+</section>
+{% if related %}
+<section class="related-products">
+    <div class="section-heading"><p class="eyebrow">A FEW MORE TO LOVE</p><h2>More from {{ product.category }}</h2></div>
+    <div class="products-grid page-products">
+        {% for item in related %}
+        <article class="product-card">
+            <a class="product-img-box" href="{{ url_for('product_detail', product_id=item.id) }}"><img loading="lazy" src="{{ url_for('static', filename='images/' ~ item.image) }}" alt="{{ item.name }}"></a>
+            <div class="product-details"><h3><a href="{{ url_for('product_detail', product_id=item.id) }}">{{ item.name }}</a></h3><div class="product-price">Rs. {{ "{:,}".format(item.price) }}</div></div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endblock %}

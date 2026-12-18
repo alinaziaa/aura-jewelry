@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}AURA | Jewellery for how you feel{% endblock %}
+{% block content %}
+<section class="home-hero">
+    <div class="home-hero-copy">
+        <p class="eyebrow">A LITTLE SPARKLE, A LOT OF YOU</p>
+        <h1>Jewellery for<br>every side of you.</h1>
+        <p>Find something that fits the feeling, the moment, and your own kind of beautiful.</p>
+        <a class="primary-link" href="{{ url_for('shop') }}">Explore the collection <span>→</span></a>
+    </div>
+    <div class="home-hero-art" style="--home-image:url('{{ url_for('static', filename='images/banner.jpg') }}')" role="img" aria-label="AURA fine jewellery collection">
+        <span class="hero-ornament ornament-one">A</span>
+        <span class="hero-ornament ornament-two">AURA</span>
+        <span class="hero-ornament ornament-three">FINE JEWELLERY</span>
+    </div>
+</section>
+
+<section class="home-mood">
+    <div class="section-heading">
+        <p class="eyebrow">YOUR FEELING, YOUR FINISHING TOUCH</p>
+        <h2>What feels like you today?</h2>
+        <p>Choose a mood. We’ll find pieces that fit the moment.</p>
+    </div>
+    <div class="mood-quick-grid">
+        {% for key, mood in moods.items() %}
+        <a class="mood-quick-card mood-{{ key }}" href="{{ url_for('mood_page', mood=key) }}">
+            <span>{{ mood.symbol }}</span><strong>{{ mood.title }}</strong><small>Explore your mood</small>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="category-feature">
+    <div class="section-heading">
+        <p class="eyebrow">MADE TO BE YOURS</p>
+        <h2>Meet your next favourite.</h2>
+    </div>
+    <div class="category-feature-grid">
+        {% for category in categories %}
+        <a class="category-feature-card" href="{{ url_for('shop', category=category) }}">
+            <span class="category-art category-art-{{ loop.index }}" style="--category-image:url('{{ url_for('static', filename=category_images[category]) }}')"></span>
+            <span class="category-label">{{ category|title }} <span>→</span></span>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

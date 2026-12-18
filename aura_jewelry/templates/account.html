@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}My account | AURA{% endblock %}
+{% block content %}
+<section class="page-heading compact-heading">
+    <p class="eyebrow">YOUR PERSONAL AURA</p>
+    <h1>Hello, {{ user.name }}.</h1>
+    <p>Your account, saved pieces, and order history in one place.</p>
+</section>
+<section class="account-grid">
+    <a class="account-card" href="{{ url_for('order_history') }}"><span>01</span><h2>My orders</h2><p>Check past purchases and order status.</p><b>View orders →</b></a>
+    <a class="account-card" href="{{ url_for('wishlist_page') }}"><span>02</span><h2>Wishlist</h2><p>Return to the pieces you’ve saved.</p><b>See favourites →</b></a>
+    <a class="account-card" href="{{ url_for('mood_page') }}"><span>03</span><h2>Your mood edit</h2><p>Find jewellery that fits how you feel today.</p><b>Choose a mood →</b></a>
+</section>
+<section class="account-details">
+    <p class="eyebrow">ACCOUNT DETAILS</p>
+    <h2>{{ user.name }}</h2>
+    <p>{{ user.email }}</p>
+    {% if user.get('preferred_mood') and user.preferred_mood in moods %}
+    <p>Last mood edit: <a href="{{ url_for('mood_page', mood=user.preferred_mood) }}">{{ moods[user.preferred_mood].title }}</a></p>
+    {% endif %}
+</section>
+{% endblock %}

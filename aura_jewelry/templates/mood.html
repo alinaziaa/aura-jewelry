@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Shop by mood | AURA{% endblock %}
+{% block content %}
+<section class="page-heading mood-heading">
+    <p class="eyebrow">A LITTLE STYLE, A LOT OF FEELING</p>
+    <h1>What’s your mood today?</h1>
+    <p>Pick the feeling you want to wear. We’ll curate a collection around it.</p>
+</section>
+<form class="mood-picker" method="get" action="{{ url_for('mood_page') }}">
+    <div class="mood-choice-grid">
+        {% for key, mood in moods.items() %}
+        <label class="mood-choice mood-{{ key }}">
+            <input type="radio" name="mood" value="{{ key }}" {% if selected_mood == key %}checked{% endif %} required>
+            <span class="mood-symbol">{{ mood.symbol }}</span>
+            <strong>{{ mood.title }}</strong>
+            <small>{{ mood.short }}</small>
+        </label>
+        {% endfor %}
+    </div>
+    <div class="mood-budget">
+        <label for="max-price">My budget (optional)</label>
+        <select id="max-price" name="max_price">
+            <option value="">Any budget</option>
+            {% for amount in [2000, 3000, 4000, 5000] %}
+            <option value="{{ amount }}" {% if max_price == amount %}selected{% endif %}>Up to Rs. {{ "{:,}".format(amount) }}</option>
+            {% endfor %}
+        </select>
+        <button class="primary-link" type="submit">Find my pieces <span>→</span></button>
+    </div>
+</form>
+{% if selected_profile %}
+<section class="mood-results">
+    <div class="section-heading">
+        <p class="eyebrow">CURATED FOR YOUR FEELING</p>
+        <h2>{{ selected_profile.symbol }} Your {{ selected_profile.title }} Edit</h2>
+        <p>{{ selected_profile.description }}</p>
+    </div>
+    {% if products %}
+    <div class="products-grid page-products">
+        {% for product in products %}
+        <article class="product-card">
+            <a class="product-img-box" href="{{ url_for('product_detail', product_id=product.id) }}"><img loading="lazy" src="{{ url_for('static', filename='images/' ~ product.image) }}" alt="{{ product.name }}"></a>
+            <div class="product-details">
+                <div><span class="product-category">{{ product.category|title }} · {{ selected_profile.title }} edit</span><h3><a href="{{ url_for('product_detail', product_id=product.id) }}">{{ product.name }}</a></h3><p>{{ product.description }}</p></div>
+                <div><div class="product-price">Rs. {{ "{:,}".format(product.price) }}</div>
+                    <div class="product-actions"><button class="add-to-cart-btn" type="button" data-add-cart data-id="{{ product.id }}" data-name="{{ product.name }}" data-price="{{ product.price }}">Add to bag</button><button class="wishlist-button" type="button" data-wishlist="{{ product.id }}" aria-pressed="false">♡ Save</button></div>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <section class="empty-state"><span>✦</span><h2>No pieces match that budget yet.</h2><p>Try a higher budget or choose another mood.</p></section>
+    {% endif %}
+</section>
+{% endif %}
+{% endblock %}

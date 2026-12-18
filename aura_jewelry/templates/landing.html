@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Discover AURA fine jewellery: thoughtful pieces for every mood and moment.">
+    <title>Welcome to AURA | Fine Jewellery</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/style.css') }}">
+</head>
+<body class="landing-page">
+<header class="landing-header">
+    <div class="landing-nav">
+        <a class="landing-brand" href="{{ url_for('home') }}" aria-label="AURA Fine Jewellery home">
+            <svg class="landing-logo-mark" viewBox="0 0 56 56" aria-hidden="true">
+                <circle cx="28" cy="28" r="26"></circle>
+                <path d="m14 21 7-11h14l7 11-14 25-14-25Z"></path>
+                <path d="M14 21h28M21 10l3.5 11 3.5-11 3.5 11L35 10M21 21l7 25 7-25"></path>
+                <path class="landing-mark-sparkle" d="m28 13 1.2 3.1 3.1 1.2-3.1 1.2L28 23l-1.2-3.5-3.1-1.2 3.1-1.2L28 13Z"></path>
+            </svg>
+            <span><strong>AURA<span>.</span></strong><small>FINE JEWELLERY</small></span>
+        </a>
+        <nav class="landing-nav-actions" aria-label="Account navigation">
+            <a class="landing-signin" href="{{ url_for('login') }}">Sign in</a>
+            <a class="landing-create" href="{{ url_for('register') }}">Create account <span aria-hidden="true">→</span></a>
+        </nav>
+    </div>
+</header>
+
+<main>
+    <section class="landing-hero">
+        <div class="landing-copy">
+            <p class="landing-eyebrow"><span></span> A LITTLE SPARKLE, A LOT OF YOU</p>
+            <h1>Jewellery that feels <em>like you.</em></h1>
+            <p class="landing-description">Discover thoughtful designs, mood-inspired edits, and the little details that make a moment yours.</p>
+            <div class="landing-hero-actions">
+                <a class="landing-primary" href="{{ url_for('register') }}">Discover your AURA <span aria-hidden="true">→</span></a>
+                <a class="landing-secondary" href="{{ url_for('login') }}">I already have an account</a>
+            </div>
+            <div class="landing-note"><span aria-hidden="true">✦</span> Find a piece for every side of you</div>
+        </div>
+        <div class="landing-visual" role="img" aria-label="AURA fine jewellery collection">
+            <div class="landing-image"></div>
+            <div class="landing-seal"><span>MADE FOR</span><strong>your<br>moments</strong><i>✦</i></div>
+            <p class="landing-image-caption">AURA <span>—</span> THE EVERYDAY HEIRLOOM</p>
+        </div>
+    </section>
+
+    <section class="landing-discover" aria-label="The AURA experience">
+        <div class="landing-discover-heading">
+            <p class="landing-eyebrow">MORE THAN A JEWEL</p>
+            <h2>Your feeling is the finishing touch.</h2>
+        </div>
+        <div class="landing-features">
+            <article><span class="landing-feature-icon">♡</span><div><h3>Made personal</h3><p>Find designs that fit your own kind of beautiful.</p></div></article>
+            <article><span class="landing-feature-icon">✧</span><div><h3>Picked by your mood</h3><p>Discover a collection that feels right for today.</p></div></article>
+            <article><span class="landing-feature-icon">✦</span><div><h3>Here for every moment</h3><p>From little everyday joys to moments worth keeping.</p></div></article>
+        </div>
+    </section>
+</main>
+
+<footer class="landing-footer">
+    <a href="{{ url_for('home') }}">AURA<span>.</span></a>
+    <p>A little something, entirely you.</p>
+    <a href="{{ url_for('register') }}">Begin your story <span aria-hidden="true">→</span></a>
+</footer>
+</body>
+</html>

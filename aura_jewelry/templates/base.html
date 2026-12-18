@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{% block title %}AURA Fine Jewellery{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+<header>
+    <div class="nav-container">
+        <a class="logo site-logo" href="{{ url_for('shop') }}" aria-label="AURA home">
+            <svg class="logo-mark" viewBox="0 0 56 56" aria-hidden="true">
+                <circle class="logo-mark-frame" cx="28" cy="28" r="26"></circle>
+                <path class="logo-mark-gem" d="m14 21 7-11h14l7 11-14 25-14-25Z"></path>
+                <path d="M14 21h28M21 10l3.5 11 3.5-11 3.5 11L35 10M21 21l7 25 7-25"></path>
+                <path class="logo-mark-sparkle" d="m28 13 1.2 3.1 3.1 1.2-3.1 1.2L28 23l-1.2-3.5-3.1-1.2 3.1-1.2L28 13Z"></path>
+            </svg>
+            <span class="logo-name">Aura<span>.</span></span>
+        </a>
+        <nav class="nav-menu" aria-label="Main navigation">
+            <a href="{{ url_for('home_page') }}">Home</a>
+            <a href="{{ url_for('shop') }}">Shop</a>
+            <a href="{{ url_for('mood_page') }}">Shop by mood</a>
+            <a href="{{ url_for('wishlist_page') }}">Wishlist</a>
+            <a href="{{ url_for('order_history') }}">My orders</a>
+            <a href="{{ url_for('about_page') }}">Our story</a>
+            <a href="{{ url_for('contact_page') }}">Contact</a>
+            <a class="bag-link" href="{{ url_for('cart_page') }}">Bag <span id="cart-count">0</span></a>
+            <a href="{{ url_for('account_page') }}">{{ signed_in_user.name }}</a>
+            <form class="logout-form" action="{{ url_for('logout') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit">Sign out</button>
+            </form>
+        </nav>
+    </div>
+</header>
+
+<main class="page-content">
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+    <a class="footer-brand" href="{{ url_for('shop') }}">AURA.</a>
+    <p>Thoughtful pieces for every version of you.</p>
+    <div><a href="{{ url_for('about_page') }}">Our story</a><a href="{{ url_for('contact_page') }}">Contact</a><a href="{{ url_for('mood_page') }}">Find your mood</a></div>
+</footer>
+
+<button class="assistant-launcher" id="assistantLauncher" type="button" aria-expanded="false" aria-controls="assistantPanel">
+    <span aria-hidden="true">✦</span> Ask Aura Stylist
+</button>
+<section class="assistant-panel" id="assistantPanel" aria-label="Aura local jewelry stylist" hidden>
+    <div class="assistant-header">
+        <div><strong>Aura Product Stylist</strong><small>Free catalog-based recommendations</small></div>
+        <button type="button" id="assistantClose" aria-label="Close assistant">&times;</button>
+    </div>
+    <div class="assistant-messages" id="assistantMessages" aria-live="polite">
+        <p class="assistant-bubble assistant-reply">Tell me your mood, occasion, jewellery type, or budget. For example: romantic earrings under 5000.</p>
+    </div>
+    <form id="assistantForm" class="assistant-form">
+        <label class="visually-hidden" for="assistantInput">Your message</label>
+        <input id="assistantInput" type="text" maxlength="1000" placeholder="e.g. earrings for a wedding under 5000" required>
+        <button type="submit" aria-label="Send message">Send</button>
+    </form>
+</section>
+
+<script>
+    (() => {
+        const storageKey = 'aura-cart';
+        const readCart = () => {
+            try {
+                const cart = JSON.parse(localStorage.getItem(storageKey) || '[]');
+                return Array.isArray(cart) ? cart : [];
+            } catch {
+                return [];
+            }
+        };
+        const writeCart = cart => {
+            localStorage.setItem(storageKey, JSON.stringify(cart));
+            const count = cart.reduce((total, item) => total + (Number(item.quantity) || 0), 0);
+            const badge = document.getElementById('cart-count');
+            if (badge) badge.textContent = count;
+        };
+        writeCart(readCart());
+        const csrf = document.querySelector('meta[name="csrf-token"]').content;
+
+        document.addEventListener('click', async event => {
+            const addButton = event.target.closest('[data-add-cart]');
+            if (addButton) {
+                const {id, name, price} = addButton.dataset;
+                const cart = readCart();
+                const existing = cart.find(item => item.id === id);
+                if (existing) existing.quantity = Math.min(Number(existing.quantity) + 1, 20);
+                else cart.push({id, name, price: Number(price), quantity: 1});
+                writeCart(cart);
+                const oldText = addButton.textContent;
+                addButton.textContent = 'Added to bag';
+                setTimeout(() => { addButton.textContent = oldText; }, 1200);
+            }
+
+            const wishlistButton = event.target.closest('[data-wishlist]');
+            if (wishlistButton) {
+                wishlistButton.disabled = true;
+                try {
+                    const response = await fetch('/api/wishlist', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
+                        body: JSON.stringify({
+                            product_id: wishlistButton.dataset.wishlist,
+                            action: wishlistButton.getAttribute('aria-pressed') === 'true' ? 'remove' : 'add'
+                        })
+                    });
+                    const result = await response.json();
+                    if (!response.ok) throw new Error(result.error || 'Could not update wishlist.');
+                    const saved = result.status === 'add';
+                    wishlistButton.setAttribute('aria-pressed', String(saved));
+                    wishlistButton.textContent = saved ? '♥ Saved' : '♡ Save';
+                } catch (error) {
+                    alert(error.message);
+                } finally {
+                    wishlistButton.disabled = false;
+                }
+            }
+        });
+
+        const launcher = document.getElementById('assistantLauncher');
+        const panel = document.getElementById('assistantPanel');
+        const setAssistantOpen = open => {
+            panel.hidden = !open;
+            launcher.setAttribute('aria-expanded', String(open));
+            if (open) document.getElementById('assistantInput').focus();
+        };
+        launcher.addEventListener('click', () => setAssistantOpen(panel.hidden));
+        document.getElementById('assistantClose').addEventListener('click', () => setAssistantOpen(false));
+        document.getElementById('assistantForm').addEventListener('submit', async event => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const input = document.getElementById('assistantInput');
+            const messages = document.getElementById('assistantMessages');
+            const button = form.querySelector('button');
+            let history;
+            try {
+                const saved = JSON.parse(sessionStorage.getItem('aura-chat') || '[]');
+                history = Array.isArray(saved) ? saved : [];
+            } catch {
+                history = [];
+            }
+            const text = input.value.trim();
+            if (!text) return;
+            history.push({role: 'user', content: text});
+            if (history.length > 8) history.splice(0, history.length - 8);
+            const userMessage = document.createElement('p');
+            userMessage.className = 'assistant-bubble assistant-user';
+            userMessage.textContent = text;
+            messages.appendChild(userMessage);
+            input.value = '';
+            button.disabled = true;
+            try {
+                const response = await fetch('/api/assistant', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({messages: history})
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'The assistant is unavailable.');
+                history.push({role: 'assistant', content: result.reply});
+                sessionStorage.setItem('aura-chat', JSON.stringify(history.slice(-8)));
+                const reply = document.createElement('p');
+                reply.className = 'assistant-bubble assistant-reply';
+                reply.textContent = result.reply;
+                messages.appendChild(reply);
+                for (const product of result.products || []) {
+                    const productLink = document.createElement('a');
+                    productLink.className = 'assistant-product-link';
+                    productLink.href = product.url;
+                    productLink.textContent = `${product.name} · ${product.category} · PKR ${Number(product.price).toLocaleString('en-PK')}`;
+                    messages.appendChild(productLink);
+                }
+                messages.scrollTop = messages.scrollHeight;
+            } catch (error) {
+                const reply = document.createElement('p');
+                reply.className = 'assistant-bubble assistant-reply';
+                reply.textContent = error.message;
+                messages.appendChild(reply);
+            } finally {
+                button.disabled = false;
+                input.focus();
+            }
+        });
+    })();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

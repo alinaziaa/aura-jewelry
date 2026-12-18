@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AURA Store Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/style.css') }}">
+    <style>
+        body { padding: 30px 16px; }
+        .admin-shell { max-width: 1100px; margin: auto; }
+        .admin-heading, .admin-card { margin-bottom: 22px; padding: 24px; background: #fff; border: 1px solid var(--border-light); }
+        .admin-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+        .admin-heading h1 { font-family: 'Cinzel', serif; }
+        .admin-card h2 { margin-bottom: 18px; font-family: 'Cinzel', serif; }
+        .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+        .admin-grid input, .admin-grid select, .admin-grid textarea { width: 100%; padding: 11px; border: 1px solid var(--border-light); font: inherit; }
+        .admin-grid textarea { min-height: 44px; }
+        .admin-form-actions { display: flex; gap: 10px; margin-top: 12px; }
+        .admin-button { padding: 11px 16px; border: 0; background: #222; color: #fff; cursor: pointer; }
+        .admin-button.secondary { background: #8d4d55; }
+        .admin-table-wrap { overflow-x: auto; }
+        .admin-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .admin-table th, .admin-table td { padding: 10px; border-bottom: 1px solid var(--border-light); text-align: left; vertical-align: top; }
+        .admin-table select { padding: 7px; }
+        .admin-error { min-height: 20px; color: #a22; }
+        .login-card { max-width: 420px; margin: 10vh auto; }
+        [hidden] { display: none !important; }
+    </style>
+</head>
+<body>
+<main class="admin-shell">
+    <section class="admin-card login-card" id="loginCard" {% if is_admin %}hidden{% endif %}>
+        <h1>AURA Store Admin</h1>
+        <p>Sign in with the ADMIN_PASSWORD configured on your server.</p>
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="adminPassword">Admin password</label>
+                <input id="adminPassword" type="password" autocomplete="current-password" required>
+            </div>
+            <button class="admin-button" type="submit">Sign in</button>
+        </form>
+        <p class="admin-error" id="loginError" role="status"></p>
+    </section>
+
+    <div id="dashboard" {% if not is_admin %}hidden{% endif %}>
+        <header class="admin-heading">
+            <div><h1>AURA Store Admin</h1><p>Manage the catalog and customer orders.</p></div>
+            <button class="admin-button secondary" id="logoutButton" type="button">Sign out</button>
+        </header>
+        <p class="admin-error" id="dashboardMessage" role="status"></p>
+
+        <section class="admin-card">
+            <h2 id="productFormTitle">Add product</h2>
+            <form id="productForm">
+                <input id="productId" type="hidden">
+                <div class="admin-grid">
+                    <input id="productName" placeholder="Product name" maxlength="120" required>
+                    <select id="productCategory" required>
+                        <option value="">Choose category</option>
+                        <option value="pendants">Pendants</option>
+                        <option value="rings">Rings</option>
+                        <option value="bracelets">Bracelets</option>
+                        <option value="earrings">Earrings</option>
+                    </select>
+                    <input id="productPrice" type="number" min="1" step="1" placeholder="Price (PKR)" required>
+                    <input id="productImage" placeholder="collection/ring1.jpg" pattern="collection/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)" required>
+                    <textarea id="productDescription" placeholder="Description" maxlength="1000"></textarea>
+                </div>
+                <div class="admin-form-actions">
+                    <button class="admin-button" type="submit">Save product</button>
+                    <button class="admin-button secondary" id="cancelEdit" type="button" hidden>Cancel edit</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="admin-card">
+            <h2>Products</h2>
+            <div class="admin-table-wrap"><table class="admin-table">
+                <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Actions</th></tr></thead>
+                <tbody id="productsTable"></tbody>
+            </table></div>
+        </section>
+
+        <section class="admin-card">
+            <h2>Orders</h2>
+            <div class="admin-table-wrap"><table class="admin-table">
+                <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>
+                <tbody id="ordersTable"></tbody>
+            </table></div>
+        </section>
+    </div>
+</main>
+<script>
+    let csrfToken = {{ csrf_token|tojson }};
+    const statuses = ['new', 'confirmed', 'shipped', 'delivered', 'cancelled'];
+    const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+
+    async function api(url, options = {}) {
+        const headers = {'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken, ...(options.headers || {})};
+        const response = await fetch(url, {...options, headers});
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Request failed');
+        return result;
+    }
+
+    function showMessage(message, isError = true) {
+        const element = document.getElementById('dashboardMessage');
+        element.textContent = message;
+        element.style.color = isError ? '#a22' : '#27623b';
+    }
+
+    function resetProductForm() {
+        document.getElementById('productForm').reset();
+        document.getElementById('productId').value = '';
+        document.getElementById('productFormTitle').textContent = 'Add product';
+        document.getElementById('cancelEdit').hidden = true;
+    }
+
+    async function loadDashboard() {
+        try {
+            const [products, orders] = await Promise.all([
+                api('/api/admin/products'),
+                api('/api/admin/orders')
+            ]);
+            document.getElementById('productsTable').innerHTML = products.map(product => `
+                <tr><td>${escapeHTML(product.name)}</td><td>${escapeHTML(product.category)}</td>
+                <td>Rs. ${Number(product.price).toLocaleString()}</td>
+                <td><button class="admin-button edit-product" data-id="${escapeHTML(product.id)}">Edit</button>
+                <button class="admin-button secondary delete-product" data-id="${escapeHTML(product.id)}">Delete</button></td></tr>
+            `).join('') || '<tr><td colspan="4">No products yet.</td></tr>';
+            document.getElementById('ordersTable').innerHTML = orders.map(order => `
+                <tr><td>${escapeHTML(order.id)}</td>
+                <td>${escapeHTML(order.customer.name)}<br>${escapeHTML(order.customer.phone)}<br>${escapeHTML(order.customer.address)}</td>
+                <td>${order.items.map(item => `${escapeHTML(item.name)} × ${item.quantity}`).join('<br>')}</td>
+                <td>Rs. ${Number(order.total).toLocaleString()} · COD</td>
+                <td><select class="order-status" data-id="${escapeHTML(order.id)}">${statuses.map(status =>
+                    `<option value="${status}" ${status === order.status ? 'selected' : ''}>${status}</option>`).join('')}</select></td></tr>
+            `).join('') || '<tr><td colspan="5">No orders yet.</td></tr>';
+            showMessage('Store data loaded.', false);
+        } catch (error) {
+            showMessage(error.message);
+        }
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async event => {
+        event.preventDefault();
+        try {
+            const result = await api('/admin/login', {
+                method: 'POST',
+                body: JSON.stringify({password: document.getElementById('adminPassword').value})
+            });
+            csrfToken = result.csrf_token;
+            document.getElementById('loginCard').hidden = true;
+            document.getElementById('dashboard').hidden = false;
+            await loadDashboard();
+        } catch (error) {
+            document.getElementById('loginError').textContent = error.message;
+        }
+    });
+
+    document.getElementById('productForm').addEventListener('submit', async event => {
+        event.preventDefault();
+        const id = document.getElementById('productId').value;
+        const product = {
+            name: document.getElementById('productName').value,
+            category: document.getElementById('productCategory').value,
+            price: Number(document.getElementById('productPrice').value),
+            image: document.getElementById('productImage').value,
+            description: document.getElementById('productDescription').value
+        };
+        try {
+            await api(id ? `/api/admin/products/${id}` : '/api/admin/products', {
+                method: id ? 'PUT' : 'POST',
+                body: JSON.stringify(product)
+            });
+            resetProductForm();
+            await loadDashboard();
+        } catch (error) {
+            showMessage(error.message);
+        }
+    });
+
+    document.getElementById('productsTable').addEventListener('click', async event => {
+        const id = event.target.dataset.id;
+        if (!id) return;
+        try {
+            const products = await api('/api/admin/products');
+            const product = products.find(item => item.id === id);
+            if (event.target.classList.contains('edit-product') && product) {
+                document.getElementById('productId').value = id;
+                document.getElementById('productName').value = product.name;
+                document.getElementById('productCategory').value = product.category;
+                document.getElementById('productPrice').value = product.price;
+                document.getElementById('productImage').value = product.image;
+                document.getElementById('productDescription').value = product.description;
+                document.getElementById('productFormTitle').textContent = 'Edit product';
+                document.getElementById('cancelEdit').hidden = false;
+                window.scrollTo({top: 0, behavior: 'smooth'});
+            } else if (event.target.classList.contains('delete-product') && window.confirm(`Delete ${product?.name || 'this product'}?`)) {
+                await api(`/api/admin/products/${id}`, {method: 'DELETE'});
+                await loadDashboard();
+            }
+        } catch (error) {
+            showMessage(error.message);
+        }
+    });
+
+    document.getElementById('ordersTable').addEventListener('change', async event => {
+        if (!event.target.classList.contains('order-status')) return;
+        try {
+            await api(`/api/admin/orders/${event.target.dataset.id}`, {
+                method: 'PATCH',
+                body: JSON.stringify({status: event.target.value})
+            });
+            showMessage('Order status updated.', false);
+        } catch (error) {
+            showMessage(error.message);
+            await loadDashboard();
+        }
+    });
+
+    document.getElementById('cancelEdit').addEventListener('click', resetProductForm);
+    document.getElementById('logoutButton').addEventListener('click', async () => {
+        try {
+            await api('/admin/logout', {method: 'POST'});
+            window.location.reload();
+        } catch (error) {
+            showMessage(error.message);
+        }
+    });
+
+    if (!document.getElementById('dashboard').hidden) loadDashboard();
+</script>
+</body>
+</html>
